@@ -1,0 +1,90 @@
+# =====================================================================
+# Конфигурация исследовательского проекта
+# "Методы оптимизации портфеля фьючерсов с использованием
+#  глубокого обучения с подкреплением"
+# =====================================================================
+
+# --- Тикеры ---------------------------------------------------------
+# Финальный фиксированный universe из 7 фьючерсов (3 индексных + 4 валютных).
+# RTY=F исключён намеренно (поздний старт сокращает общую историю).
+tickers:
+  - "ES=F"     # E-mini S&P 500 Futures
+  - "NQ=F"     # Nasdaq 100 Futures
+  - "YM=F"     # Dow Jones Futures
+  - "6E=F"     # Euro FX Futures
+  - "6J=F"     # Japanese Yen Futures
+  - "6B=F"     # British Pound Futures
+  - "6A=F"     # Australian Dollar Futures
+
+# Опциональных тикеров в финальной конфигурации нет.
+optional_tickers: []
+
+# --- Период / частота ----------------------------------------------
+start_date: "2010-01-01"
+end_date:   "2025-12-31"
+data_frequency: "1d"
+
+# --- Общие параметры ------------------------------------------------
+trading_days: 252
+initial_capital: 1000000
+transaction_cost_bps: 5         # 5 bps на изменение веса
+rebalance_frequency: "daily"    # daily | weekly
+
+# --- Окна / признаки -------------------------------------------------
+lookback_window: 60
+train_window_years: 5
+test_window_years: 1
+step_years: 1
+
+# --- Ограничения портфеля -------------------------------------------
+min_weight: -0.3
+max_weight: 0.3
+leverage_limit: 1.0             # сумма abs(w) <= leverage_limit
+long_only: false                # если true => min_weight = 0
+
+# --- Качество данных ------------------------------------------------
+min_history_years: 4            # тикеры с меньшей историей получают предупреждение
+max_missing_fraction: 0.10      # доля пропусков, после которой строки удаляются
+
+# --- Reward ---------------------------------------------------------
+# Транзакционные издержки уже вычитаются из net_return внутри env
+# (net_return = gross_return - tc), поэтому lambda_tc = 0,
+# чтобы исключить double counting transaction costs.
+reward:
+  lambda_vol: 0.01
+  lambda_dd:  0.01
+  lambda_tc:  0.0
+
+# --- PPO ------------------------------------------------------------
+ppo:
+  total_timesteps_fast: 20000
+  total_timesteps_full: 200000
+  learning_rate: 0.0003
+  gamma: 0.99
+  n_steps: 2048
+  batch_size: 64
+  ent_coef: 0.01
+  clip_range: 0.2
+
+# --- DQN ------------------------------------------------------------
+dqn:
+  total_timesteps_fast: 20000
+  total_timesteps_full: 100000
+  learning_rate: 0.0001
+  gamma: 0.99
+  buffer_size: 50000
+  batch_size: 64
+  exploration_fraction: 0.2
+  exploration_final_eps: 0.05
+  target_update_interval: 1000
+  learning_starts: 1000
+
+# --- Признаки -------------------------------------------------------
+# Нормализация признаков для DRL: scaler обучается только на train-окне
+# и применяется к test-окну (исключает look-ahead и нормирует масштаб).
+feature_scaling: standard      # standard | none
+
+# --- Рандом / прочее ------------------------------------------------
+random_seed: 42
+fast_mode: false
+verbose: 0
